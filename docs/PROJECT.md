@@ -6,7 +6,7 @@
 
 ## Што гэта
 
-Tadewusz — плагін для OBS і Twitch (Windows), з якім стрым кіруецца балами канала. Інтэрфейс і тэксты для гледачоў — па-беларуску. Рэпазіторый `mashninski/obs-tadewusz-plugin`; з’явіўся 2026-10-21 з двух ранейшых праектаў — spotify-bot і twitch-vote (ADR-023).
+Tadewusz — плагін для OBS і Twitch (Windows), з якім стрым кіруецца балами канала. Інтэрфейс і тэксты для гледачоў — па-беларуску. Рэпазіторый `mashninski-dev/obs-tadewusz-plugin`; з’явіўся 2026-10-21 з двух ранейшых праектаў — spotify-bot і twitch-vote (ADR-023).
 
 ## Функцыі
 

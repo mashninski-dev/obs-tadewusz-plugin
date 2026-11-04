@@ -1,6 +1,6 @@
 # CONTEXT.md — кантэкст праекта Tadewusz для Claude Project
 
-> **Згенеравана:** 2026-10-28 · **commit:** `e308be6` («Інтро / Аўтра» і рэйд) на `main`, `mashninski/obs-tadewusz-plugin` · згенераваў Claude Code.
+> **Згенеравана:** 2026-10-28 · **commit:** `e308be6` («Інтро / Аўтра» і рэйд) на `main`, `mashninski-dev/obs-tadewusz-plugin` · згенераваў Claude Code.
 > Гэта здымак, а не жывая сувязь: файлы праекта — у рэпазіторыі, і пасля гэтага commit яны маглі змяніцца.
 > Замяняе ранейшы `CONTEXT.md` ад 2026-10-28 (commit `7d5315c`, «Сезон»).
 > Крыніцы: `docs/PROJECT.md`, `docs/DECISIONS.md`, `docs/LOG.md`, `docs/BACKLOG.md`, `README.md`.
