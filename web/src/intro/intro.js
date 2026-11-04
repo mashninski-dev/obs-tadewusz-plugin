@@ -162,7 +162,12 @@ setInterval(tickCountdown, 250);
 
 const deck = new ClipDeck({ saved: (() => { try { return JSON.parse(localStorage.getItem(DECK_KEY) ?? 'null'); } catch { return null; } })() });
 const saveDeck = () => { try { localStorage.setItem(DECK_KEY, JSON.stringify(deck.save())); } catch {} };
-/** `current` — кліп у рамцы; `standby` — плэер наступнага, празрысты, за кадрам; `token` адмяняе старыя таймеры. */
+/**
+ * `current` — кліп у рамцы; `standby` — плэер наступнага, празрысты, за кадрам; `token` адмяняе старыя таймеры.
+ * Наступны плэер ствараецца толькі пры пераходзе (пад карткай), не загадзя, пакуль грае папярэдні кліп:
+ * у OBS 33 (CEF 150) такі загадзя загружаны плэер пасля старту паказваў кадр раз на ~3 с, і гэта заставалася
+ * да перазагрузкі старонкі (замерана ў OBS 2026-11-04). Цана — картка стаіць даўжэй, пакуль плэер грузіцца.
+ */
 let current = null;
 let standby = null;
 let token = 0;
@@ -367,9 +372,8 @@ function playNext() {
         });
         // Канец кліпа — ад моманту, калі ён пачаў іграць за кадрам, а не ад уваходу ў рамку.
         const endsAt = startedAt + PLAYS_AFTER_MS + clip.duration * 1000;
+        // Наступны кліп пачынае грузіцца толькі ў playNext, пад карткай (не загадзя — гл. «Кліпы»).
         later(Math.max(1500, endsAt - END_EARLY_MS - CARD_IN_MS - performance.now()), playNext);
-        // Пакуль гэты кліп грае, наступны ўжо грузіцца за кадрам (празрысты — Twitch яго не запускае).
-        later(WIPE_MS + 50, () => prepare(deck.peek()));
       });
     });
   });
