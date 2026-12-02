@@ -21,7 +21,7 @@ export function routes(ctx) {
       reception: votingReception.snapshot(),
       ticker: { ...ticker.snapshot(), reception: tickerReception.snapshot() },
       voice: voice.snapshot(),
-      twitch: { ...twitch.status, login: twitch.identity?.login ?? null, flow: !!twitch.flow },
+      twitch: { ...twitch.status, login: twitch.identity?.login ?? null, flow: !!twitch.flow, clockSkewMs: twitch.clock.skew() },
       legacyMusicRewards: !!legacyMusic.clientId(),
       eventsub: eventsub.state,
       obs: obs.state,

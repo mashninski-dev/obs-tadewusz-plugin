@@ -87,8 +87,10 @@ export class TickerReception {
   }
 
   receive(event, messageId) {
-    const at = Date.parse(event.redeemed_at), admitted = this.windows().some(w => at >= w.start && (w.end === null || at <= w.end));
-    return this.ticker.ingest(event, messageId, { account: this.twitch.account(), reward: this.rewardId(), admitted });
+    // Вокны прыёму — па гадзінніку камп’ютара, час пакупкі — па гадзінніку Twitch (гл. twitch/clock.js).
+    const skewMs = this.twitch.clock?.skew() ?? 0;
+    const at = Date.parse(event.redeemed_at) - skewMs, admitted = this.windows().some(w => at >= w.start && (w.end === null || at <= w.end));
+    return this.ticker.ingest(event, messageId, { account: this.twitch.account(), reward: this.rewardId(), admitted, skewMs });
   }
 
   async onEvent(type, event, messageId) {

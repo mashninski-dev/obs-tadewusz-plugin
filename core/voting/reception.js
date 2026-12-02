@@ -152,11 +152,12 @@ export class VotingReception {
   async ingest(event, messageId) {
     const role = this.roleOf(event.reward?.id);
     if (!role) return null;
-    const ahead = Date.parse(event.redeemed_at) - this.now();
+    const skewMs = this.twitch.clock?.skew() ?? 0;
+    const ahead = Date.parse(event.redeemed_at) - skewMs - this.now();
     if (ahead > 1000 && ahead <= 10_000) await this.wait(ahead);
     let prepared;
     try { prepared = this.prepare(event, role); } catch (error) { prepared = { rejectReason: errorCode(error) }; }
-    const result = this.voting.receive(event, { account: this.twitch.account(), role, messageId, delivery: this.now(), ...prepared });
+    const result = this.voting.receive(event, { account: this.twitch.account(), role, messageId, delivery: this.now(), skewMs, ...prepared });
     if (!result.duplicate) this.queueReply(event, result);
     return result;
   }

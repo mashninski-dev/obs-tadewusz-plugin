@@ -8,12 +8,21 @@ import { useStore } from '../music/ui/shared/hooks';
 import { api, errorText, run, useDraft, type CoreState } from './core';
 import { Card, dateTime, Hero, Row, toast, type Tone } from './ui';
 
+/** Гадзіннік ПК разышоўся з Twitch больш чым на 5 с: «адстае на 28 с» / «спяшаецца на 6 с»; інакш `null`. */
+function clockSkew(state: CoreState): string | null {
+  const ms = state.twitch.clockSkewMs ?? 0;
+  if (Math.abs(ms) < 5000) return null;
+  return `${ms > 0 ? 'адстае' : 'спяшаецца'} на ${Math.round(Math.abs(ms) / 1000)} с`;
+}
+
 /** Што зараз не так — першы радок ідзе ў шапку. */
 function problems(state: CoreState, musicAlive: boolean): string[] {
   const list: string[] = [];
   if (state.twitch.state !== 'connected') list.push('Twitch не падключаны');
   else if (state.eventsub !== 'connected') list.push('Падзеі Twitch не ідуць — пакупкі даганяюцца зверкай');
   if (!state.obs.connected) list.push('OBS не падключаны');
+  const skew = clockSkew(state);
+  if (skew) list.push(`Гадзіннік ПК ${skew} — уключыце сінхранізацыю часу Windows`);
   if (state.reception.outbox.some((row) => row.error)) list.push('Twitch не прымае адказы — гл. «Чакаюць Twitch»');
   if (state.backups.error) list.push('Рэзервовая копія не запісалася');
   if (!musicAlive) list.push('Плэер музыкі не адказвае');
@@ -37,6 +46,7 @@ export function StatusSection({ state, music }: { state: CoreState; music: DockC
           <Row label="Чакаюць" tone={pending ? 'bad' : ''}>{pending || 'нічога'}</Row>
         </div>
         <Row label="Апошняя зверка" tone={state.reception.reconciledAt ? '' : 'muted'}>{state.reception.reconciledAt ? dateTime(state.reception.reconciledAt) : '—'}</Row>
+        <Row label="Гадзіннік ПК" tone={clockSkew(state) ? 'bad' : ''}>{clockSkew(state) ?? 'дакладны'}</Row>
         {state.reception.outbox.filter((row) => row.error).map((row) => (
           <p key={`${row.kind}-${row.status}`} class="hint bad">{row.kind} · {row.count}: {errorText(new Error(row.error ?? ''))}</p>
         ))}

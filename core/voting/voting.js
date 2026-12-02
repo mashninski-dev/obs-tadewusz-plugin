@@ -5,6 +5,8 @@ import { reserveCode } from './codes.js';
 
 export const MAX_SCORE = 1_000_000_000_000;
 const MAX_COST = 100_000_000;
+/** Пакупка «з будучыні» пасля папраўкі на гадзіннік Twitch — значыць, даныя сапсаваныя. */
+const FUTURE_TOLERANCE_MS = 5000;
 
 export function normalize(value) {
   return String(value ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('be');
@@ -378,12 +380,14 @@ export class Voting {
    * Прыём пакупкі (з EventSub або зверкі). Ідэмпатэнтна: паўтор той жа пакупкі не мяняе балы.
    * Дадаванне чакае першай падтрымкі (UNFULFILLED, яго можна вярнуць); падтрымка пацвярджаецца ў Twitch адразу.
    */
-  receive(event, { account, role, messageId, delivery = this.now(), rejectReason = null, entryMetadata = {}, resolvedTitle } = {}) {
+  receive(event, { account, role, messageId, delivery = this.now(), skewMs = 0, rejectReason = null, entryMetadata = {}, resolvedTitle } = {}) {
     return this.store.transaction(() => {
       const rewardId = event.reward?.id;
       if (!['add', 'support'].includes(role) || !event.id || !rewardId || !account) throw new Error('purchase_binding');
-      const at = Date.parse(event.redeemed_at), cost = event.reward?.cost;
-      if (!Number.isFinite(at) || at > delivery + 1000 || !Number.isSafeInteger(cost) || cost < 1 || cost > MAX_COST) throw new Error('purchase_format');
+      // `at` — час Twitch (ім пакупка пазнаецца і захоўваецца); `local` — той жа момант па гадзінніку камп’ютара,
+      // з ім параўноўваюцца межы раўнда і паўзы (гл. twitch/clock.js).
+      const at = Date.parse(event.redeemed_at), local = at - skewMs, cost = event.reward?.cost;
+      if (!Number.isFinite(at) || local > delivery + FUTURE_TOLERANCE_MS || !Number.isSafeInteger(cost) || cost < 1 || cost > MAX_COST) throw new Error('purchase_format');
       const status = String(event.status).toUpperCase();
       if (!['UNFULFILLED', 'FULFILLED', 'CANCELED'].includes(status)) throw new Error('purchase_status');
       const key = `${account}:${event.id}`;
@@ -396,21 +400,21 @@ export class Voting {
       this.db.prepare('INSERT OR IGNORE INTO inbox VALUES (?,?,?)').run(messageId, delivery, journal);
       if (duplicate) return this.receiveRepeat(duplicate, status);
 
-      const round = this.db.prepare('SELECT * FROM rounds WHERE opened<=? AND (closed IS NULL OR closed>?) ORDER BY opened DESC,rowid DESC LIMIT 1').get(at, at);
-      const paused = round && this.db.prepare('SELECT id FROM pauses WHERE round_id=? AND start<=? AND (end IS NULL OR end>?)').get(round.id, at, at);
+      const round = this.db.prepare('SELECT * FROM rounds WHERE opened<=? AND (closed IS NULL OR closed>?) ORDER BY opened DESC,rowid DESC LIMIT 1').get(local, local);
+      const paused = round && this.db.prepare('SELECT id FROM pauses WHERE round_id=? AND start<=? AND (end IS NULL OR end>?)').get(round.id, local, local);
       const cutoff = round?.status === 'finalizing' ? this.store.get(`finalizing:${round.id}`, null)?.cutoff
         : round ? this.store.get(`countdown:${round.id}`, null)?.due ?? null : null;
       let reason = status !== 'UNFULFILLED' ? 'terminal_unprocessed'
         : !round ? 'between_rounds'
           : round.closed !== null ? 'late_closed_round'
-            : cutoff != null && at >= cutoff ? 'between_rounds'
+            : cutoff != null && local >= cutoff ? 'between_rounds'
               : paused ? 'paused_at_purchase' : rejectReason;
       let entry = null, suggestions = [];
       if (!reason) {
         try {
           if (role === 'add') entry = this.add(resolvedTitle ?? event.user_input, entryMetadata, { fromPurchase: true, user: event.user_login || event.user_name });
           else {
-            ({ entry, suggestions } = this.match(event.user_input, { purchasedAt: at }));
+            ({ entry, suggestions } = this.match(event.user_input, { purchasedAt: local }));
             if (!entry) reason = suggestions.length ? 'entry_ambiguous' : 'entry_missing';
           }
         } catch (error) {

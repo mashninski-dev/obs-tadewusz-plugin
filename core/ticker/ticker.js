@@ -206,10 +206,10 @@ export class Ticker {
   }
 
   /** Пакупка «паведамленне на экране». `admitted` — купленая, пакуль узнагарода была адкрытая. */
-  ingest(event, messageId, { account, reward, admitted }) {
+  ingest(event, messageId, { account, reward, admitted, skewMs = 0 }) {
     if (event.reward?.id !== reward) return { ignored: true };
     const status = String(event.status).toUpperCase(), purchased = Date.parse(event.redeemed_at), cost = event.reward.cost;
-    if (!event.id || typeof event.id !== 'string' || event.id.length > 200 || !Number.isFinite(purchased) || purchased > this.now() + 1000
+    if (!event.id || typeof event.id !== 'string' || event.id.length > 200 || !Number.isFinite(purchased) || purchased - skewMs > this.now() + 5000
       || !Number.isSafeInteger(cost) || cost < 1) throw new Error('ticker_purchase_format');
     const id = `${account}:${event.id}`, prior = this.db.prepare('SELECT * FROM ticker_purchases WHERE id=?').get(id);
     const fingerprint = time => createHash('sha256').update(JSON.stringify([reward, time, cost, event.user_input, event.user_id])).digest('hex');

@@ -193,7 +193,7 @@ export interface CoreState {
     config: VoiceConfig; state: 'off' | 'missing' | 'starting' | 'ready' | 'sleeping' | 'failed'; available: boolean; detail: string | null;
     device: string | null; memory: { vramMb: number | null; ramMb: number | null; loadMs: number | null } | null; lastTook: number | null; personas: number;
   };
-  twitch: { state: 'disconnected' | 'connecting' | 'connected' | 'error'; error: string | null; login: string | null; flow: boolean };
+  twitch: { state: 'disconnected' | 'connecting' | 'connected' | 'error'; error: string | null; login: string | null; flow: boolean; clockSkewMs?: number };
   /** Засталіся ўзнагароды музыкі ад ранейшага асобнага прыкладання. */
   legacyMusicRewards: boolean;
   eventsub: 'off' | 'connecting' | 'connected' | 'disconnected';

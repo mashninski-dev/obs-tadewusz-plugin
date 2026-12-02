@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="be">
+<!--
+  Рамка плэера YouTube на адрасе localhost (а не 127.0.0.1): з адраса-IP YouTube не дае ўбудоўваць відэа
+  многіх выдаўцоў (памылка 150), а з localhost — дае (праверана 2026-12-02). Старонкі праграмы застаюцца на 127.0.0.1,
+  бо там іх localStorage (Spotify, чарга, налады). Каманды і стан — праз postMessage (web/src/music/youtube/iframe-api.ts).
+-->
+<meta charset="utf-8" />
+<title>Tadewusz — плэер YouTube</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #player, iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+<div id="player"></div>
+<script src="/yt-frame.js"></script>
+</html>

@@ -4,6 +4,8 @@
 export const REQUIRED_SCOPES = ['channel:manage:redemptions', 'user:write:chat'];
 export const RAID_SCOPES = ['channel:manage:raids', 'user:read:follows'];
 export const TWITCH_SCOPES = [...REQUIRED_SCOPES, ...RAID_SCOPES];
+import { TwitchClock } from './clock.js';
+
 const ID = 'https://id.twitch.tv/oauth2';
 const HELIX = 'https://api.twitch.tv/helix';
 const VALIDATE_EVERY_MS = 3_600_000;
@@ -40,6 +42,7 @@ function failure(result) {
 export class TwitchClient {
   constructor({ vault, settings, fetchImpl = fetch, log = () => {}, now = Date.now }) {
     Object.assign(this, { vault, settings, fetch: fetchImpl, log, now });
+    this.clock = new TwitchClock({ now });
     this.tokens = null;
     this.identity = null;
     this.validatedAt = 0;
@@ -204,6 +207,7 @@ export class TwitchClient {
     const tokens = await this.credentials();
     let result = await request(tokens);
     if (result.status === 401) result = await request(await this.refresh(tokens.access_token));
+    this.clock.observe(Date.parse(result.headers?.get?.('date') ?? ''));
     return result;
   }
 

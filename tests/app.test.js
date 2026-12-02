@@ -70,3 +70,26 @@ test('завяршэнне раўнда: оверлей атрымлівае с�
   assert.equal(reopened.vote.show, null);
   assert.equal(reopened.vote.entries.length, 5);
 });
+
+test('адрас localhost — толькі для рамкі плэера YouTube: без API і без cookie, CSP пускае рамку ў старонкі праграмы', async t => {
+  const dir = tempDir(), web = join(dir, 'web');
+  mkdirSync(web);
+  writeFileSync(join(web, 'dock.html'), '<!doctype html><title>dock</title>');
+  writeFileSync(join(web, 'yt-frame.html'), '<!doctype html><title>frame</title>');
+  const app = await createApp({ dataDir: join(dir, 'data'), webRoot: web, port: 0, vault: new MemoryVault(), autoStart: false, backupDirectory: join(dir, 'daily') });
+  t.after(() => app.close());
+  const port = new URL(app.origin).port;
+  const { request } = await import('node:http');
+  const get = path => new Promise(resolve => {
+    request(`${app.origin}${path}`, { headers: { host: `localhost:${port}` } }, res => { res.resume(); resolve(res); }).end();
+  });
+  const frame = await get('/yt-frame.html');
+  assert.equal(frame.statusCode, 200);
+  assert.equal(frame.headers['set-cookie'], undefined);
+  assert.match(frame.headers['content-security-policy'], new RegExp(`frame-ancestors ${app.origin} http://localhost:${port}`));
+  assert.equal((await get('/')).statusCode, 403);
+  assert.equal((await get('/api/state')).statusCode, 403);
+  const dock = await fetch(`${app.origin}/`);
+  assert.match(dock.headers.get('content-security-policy'), new RegExp(`frame-src [^;]*http://localhost:${port}`));
+  assert.match(dock.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+});

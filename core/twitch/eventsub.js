@@ -61,6 +61,7 @@ export class EventSub {
       let packet;
       try { packet = JSON.parse(String(message.data)); } catch { return; }
       const id = packet.metadata?.message_id, type = packet.metadata?.message_type;
+      this.twitch.clock?.observe(Date.parse(packet.metadata?.message_timestamp ?? ''));
       if (id) {
         if (this.seen.has(id)) return;
         this.seen.add(id);
